@@ -274,6 +274,28 @@ def task3():
     plt.gca().set_aspect("equal")
     save("task3_single_path.png")
 
+    # --- step 1b: paths of 5 robots sharing gradients ---
+    N_MULTI, R_MULTI = 5, 15
+    final, hist = run_swarm(N_MULTI, R_MULTI, keep_history=True)
+    print(f"  {N_MULTI} robots (R = {R_MULTI} m, seed 0) end at distances (m):",
+          np.round(final, 1))
+    plt.figure(figsize=(8, 6))
+    colors = plt.cm.tab10(np.arange(N_MULTI))
+    for i in range(N_MULTI):
+        plt.plot(hist[:, i, 0], hist[:, i, 1], "-", lw=1, color=colors[i],
+                 label=f"robot {i + 1} ({final[i]:.1f} m)")
+        plt.plot(*hist[0, i], "o", color=colors[i], mec="k")
+        plt.plot(*hist[-1, i], "s", color=colors[i], mec="k")
+    plt.plot([], [], "o", color="w", mec="k", label="start")
+    plt.plot([], [], "s", color="w", mec="k", label="end")
+    plt.plot(*SOURCE, "r*", ms=15, label="source")
+    plt.xlim(0, FIELD); plt.ylim(0, FIELD)
+    plt.xlabel("x (m)"); plt.ylabel("y (m)")
+    plt.title(f"Task 3: {N_MULTI} robots, R = {R_MULTI} m, σ = 6 dB")
+    plt.legend(fontsize=8, loc="upper left", bbox_to_anchor=(1.02, 1)); plt.grid(alpha=0.3)
+    plt.gca().set_aspect("equal")
+    save("Task3_multiple_path.png")
+
     # --- step 2: R = 0 must equal "no sharing" ---
     g = np.random.default_rng(0).normal(size=(5, 2))
     p = np.random.default_rng(1).uniform(0, FIELD, (5, 2))
