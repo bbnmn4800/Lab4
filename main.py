@@ -256,45 +256,58 @@ def mean_distance_curve(N, R, seeds=20, **kw):
     return np.mean(curves, axis=0)
 
 
+PATH_NS = [1, 5, 10, 20]       # swarm sizes whose paths are plotted
+PATH_R = 15                    # sharing radius for those plots (m); a lone robot has no one to share with
+TOL = 8.0                      # "reached the source" = closer than this (m)
+
+
+def plot_robot_paths(ax, N, R, seed=0, label_robots=True):
+    """Draw the path of every robot of one swarm run on `ax`. Returns final distances (m)."""
+    final, hist = run_swarm(N, R, seed=seed, keep_history=True)
+    cmap = plt.cm.tab10 if N <= 10 else plt.cm.tab20
+    colors = cmap(np.arange(N) % cmap.N)
+    lw, ms = (1.0, 6) if N <= 5 else (0.8, 5)
+    for i in range(N):
+        label = f"robot {i + 1} ({final[i]:.1f} m)" if label_robots else None
+        ax.plot(hist[:, i, 0], hist[:, i, 1], "-", lw=lw, color=colors[i], label=label)
+        ax.plot(*hist[0, i], "o", ms=ms, color=colors[i], mec="k", clip_on=False, zorder=4)
+        ax.plot(*hist[-1, i], "s", ms=ms, color=colors[i], mec="k", clip_on=False, zorder=4)
+    ax.plot([], [], "o", color="w", mec="k", label="start")
+    ax.plot([], [], "s", color="w", mec="k", label="end")
+    ax.plot(*SOURCE, "r*", ms=15, zorder=5, label="source")
+    ax.set_xlim(0, FIELD); ax.set_ylim(0, FIELD)
+    ax.set_xlabel("x (m)"); ax.set_ylabel("y (m)")
+    ax.grid(alpha=0.3); ax.set_aspect("equal")
+    return final
+
+
+def swarm_label(N, R):
+    return "1 robot (alone)" if N == 1 else f"{N} robots, R = {R} m"
+
+
 def task3():
     print("\n================ TASK 3: swarm search ================")
 
-    # --- step 1: path of a single agent ---
-    final, hist = run_swarm(1, 0, keep_history=True)
-    print(f"  Single agent (seed 0) ends {final[0]:.1f} m from the source")
-    plt.figure(figsize=(5.5, 5.5))
-    plt.plot(hist[:, 0, 0], hist[:, 0, 1], "-", lw=1, label="agent path")
-    plt.plot(*hist[0, 0], "go", label="start")
-    plt.plot(*hist[-1, 0], "bs", label="end")
-    plt.plot(*SOURCE, "r*", ms=15, label="source")
-    plt.xlim(0, FIELD); plt.ylim(0, FIELD)
-    plt.xlabel("x (m)"); plt.ylabel("y (m)")
-    plt.title("Task 3: one agent, σ = 6 dB")
-    plt.legend(); plt.grid(alpha=0.3)
-    plt.gca().set_aspect("equal")
-    save("task3_single_path.png")
+    # --- step 1: robot paths for N = 1, 5, 10, 20 (one figure each) ---
+    for N in PATH_NS:
+        R = PATH_R if N > 1 else 0
+        plt.figure(figsize=(8, 6))
+        final = plot_robot_paths(plt.gca(), N, R)
+        print(f"  {swarm_label(N, R)} (seed 0): {(final < TOL).sum()}/{N} end within "
+              f"{TOL:.0f} m, median final distance {np.median(final):.1f} m")
+        plt.title(f"Task 3: {swarm_label(N, R)}, σ = 6 dB")
+        plt.legend(fontsize=8 if N <= 10 else 7, loc="upper left", bbox_to_anchor=(1.02, 1))
+        save(f"Task3_{N}_robot{'s' if N > 1 else ''}.png")
 
-    # --- step 1b: paths of 5 robots sharing gradients ---
-    N_MULTI, R_MULTI = 5, 15
-    final, hist = run_swarm(N_MULTI, R_MULTI, keep_history=True)
-    print(f"  {N_MULTI} robots (R = {R_MULTI} m, seed 0) end at distances (m):",
-          np.round(final, 1))
-    plt.figure(figsize=(8, 6))
-    colors = plt.cm.tab10(np.arange(N_MULTI))
-    for i in range(N_MULTI):
-        plt.plot(hist[:, i, 0], hist[:, i, 1], "-", lw=1, color=colors[i],
-                 label=f"robot {i + 1} ({final[i]:.1f} m)")
-        plt.plot(*hist[0, i], "o", color=colors[i], mec="k")
-        plt.plot(*hist[-1, i], "s", color=colors[i], mec="k")
-    plt.plot([], [], "o", color="w", mec="k", label="start")
-    plt.plot([], [], "s", color="w", mec="k", label="end")
-    plt.plot(*SOURCE, "r*", ms=15, label="source")
-    plt.xlim(0, FIELD); plt.ylim(0, FIELD)
-    plt.xlabel("x (m)"); plt.ylabel("y (m)")
-    plt.title(f"Task 3: {N_MULTI} robots, R = {R_MULTI} m, σ = 6 dB")
-    plt.legend(fontsize=8, loc="upper left", bbox_to_anchor=(1.02, 1)); plt.grid(alpha=0.3)
-    plt.gca().set_aspect("equal")
-    save("Task3_multiple_path.png")
+    # --- step 1b: the four swarm sizes side by side ---
+    fig, axes = plt.subplots(2, 2, figsize=(11, 11))
+    for ax, N in zip(axes.flat, PATH_NS):
+        R = PATH_R if N > 1 else 0
+        final = plot_robot_paths(ax, N, R, label_robots=False)
+        ax.set_title(f"{swarm_label(N, R)}: {(final < TOL).sum()}/{N} within {TOL:.0f} m")
+    axes.flat[0].legend(fontsize=9, loc="best")
+    fig.suptitle("Task 3: robot paths for different swarm sizes, σ = 6 dB", fontsize=14)
+    save("Task3_comparison.png")
 
     # --- step 2: R = 0 must equal "no sharing" ---
     g = np.random.default_rng(0).normal(size=(5, 2))
