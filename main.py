@@ -320,7 +320,7 @@ def task3():
 
 
 # =====================================================================
-# 5. TASK 4 - YOUR OWN EXPERIMENT
+# 5. TASK 4 EXPERIMENT
 # =====================================================================
 # Pick ONE option. Each one sweeps one keyword argument of run_swarm.
 EXPERIMENTS = {
