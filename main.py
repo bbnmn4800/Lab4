@@ -1,20 +1,5 @@
 """
 Lab: RSSI Localisation and Swarm Source Search
-================================================
-IoT and Big Data, KBTU.  Uses numpy and matplotlib.
-
-How this file is organised
---------------------------
-    0. Settings         - every constant of the lab in one place
-    1. Radio model      - the log-distance path-loss formula and its inverse
-    2. Task 1           - fit n, P0, sigma to calibration_data.csv
-    3. Task 2           - locate the source from 4 anchors (Gauss-Newton)
-    4. Task 3           - swarm of agents climbing the RSSI gradient
-    5. Task 4           - your own experiment (option A, B or C)
-    6. main()           - runs every task, prints tables, saves figures
-
-Run:   python rssi_swarm_lab.py
-Figures are written to the folder  figures/
 """
 
 import os
